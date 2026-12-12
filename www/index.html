@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>XaviNote</title>
+<link rel="stylesheet" href="fonts/inter.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#0d1117);--surf:light-dark(#fff,#161b22);--ink:light-dark(#172033,#e6eaf0);--mut:light-dark(#667085,#8b96a8);--line:light-dark(#e3e7ee,#262d38);--pri:light-dark(#1d4ed8,#5b8cff);--r:#d92d20;--b:#2563eb;--a:#d97706;--g:#16a34a;--sh:light-dark(0 1px 2px rgba(16,24,40,.06),none)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:500;background:var(--bg)}
+button:disabled{opacity:.6}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+.pri{background:var(--pri);color:#fff}
+input:not([type=checkbox]),textarea,select{display:block;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surf);font-size:16px}
+textarea{resize:vertical}
+label{font-size:13px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* nagłówek */
+header{background:var(--surf);border-bottom:1px solid var(--line);padding:12px 0 0;position:sticky;top:0;z-index:5}
+.hrow{display:flex;align-items:center;gap:10px}
+.brand{font-size:21px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;flex:1}
+.brand i{width:12px;height:12px;border-radius:4px;background:var(--pri)}
+#today{color:var(--mut);font-size:14px;margin:2px 0 10px}
+.sync{font-size:12px;padding:4px 10px;min-height:28px;border-radius:999px;background:var(--bg);color:var(--mut)}
+.sync.warn{color:var(--a)}.sync.bad{color:var(--r)}
+.icon{width:40px;min-height:40px;padding:0;display:grid;place-items:center;background:transparent}
+.icon svg{width:22px;height:22px}
+nav{display:flex;background:var(--bg);border-radius:12px;padding:4px;margin-bottom:12px;gap:2px}
+nav button{flex:1;background:transparent;color:var(--mut);min-height:40px;font-size:15px}
+nav button[aria-selected=true]{background:var(--surf);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(16,24,40,.12)}
+
+/* karty nagrywania */
+.card{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--sh)}
+#rec{padding:16px 16px 0}
+#rec .card{max-width:608px;margin:0 auto}
+.recrow{display:flex;gap:12px;align-items:flex-start}
+.mic{width:76px;height:76px;min-height:76px;border-radius:50%;background:var(--pri);color:#fff;flex:none;display:grid;place-items:center;padding:0;transition:background .2s}
+.mic svg{width:30px;height:30px}
+.mic.sm{width:52px;height:52px;min-height:52px}.mic.sm svg{width:24px;height:24px}
+.mic .st{display:none}
+.mic.on{background:var(--r);animation:pulse 1.2s infinite}
+.mic.on .st{display:block}.mic.on .mi{display:none}
+.mic.wait{background:var(--a)}
+@keyframes pulse{50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--r) 22%,transparent)}}
+.recrow textarea{flex:1;min-height:76px}
+.acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.acts .pri{flex:1}
+.hint{font-size:13px;color:var(--mut);margin:8px 0 0}
+.status{font-size:14px;margin:8px 0 0;color:var(--mut)}
+
+/* listy */
+main{padding:4px 0 90px}
+h2{font-size:15px;font-weight:600;margin:22px 0 10px;display:flex;align-items:center;gap:8px}
+h2 .dot{width:10px;height:10px;border-radius:50%;flex:none}
+h2 small{font-size:13px;font-weight:500;color:var(--mut)}
+.item{background:var(--surf);border:1px solid var(--line);border-left:4px solid var(--c,var(--line));border-radius:12px;box-shadow:var(--sh);margin:0 0 8px;padding:12px 14px;cursor:pointer}
+.top{display:flex;gap:10px;align-items:flex-start}
+.chk{width:24px;height:24px;min-height:24px;padding:0;border-radius:50%;border:2px solid var(--c,var(--mut));background:transparent;flex:none;margin-top:2px}
+.done .chk{background:var(--c,var(--mut))}
+.done .ttl{text-decoration:line-through;opacity:.55}
+.ttl{font-weight:500;flex:1;background:none;padding:0;min-height:0;text-align:left;border-radius:0;display:block;width:100%}
+.meta{font-size:13px;color:var(--mut);margin-top:2px;display:flex;gap:10px;flex-wrap:wrap}
+.late{color:var(--r);font-weight:600}
+.hasd{color:var(--pri);font-weight:500}
+.more{display:none}
+.open .more{display:block}
+.more p{margin:10px 0 0}
+.pts{margin:8px 0 0;padding-left:20px}
+.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.tools button{min-height:40px;padding:0 12px;font-size:14px;background:var(--surf);border:1px solid var(--line)}
+.tools button[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+.tools input{width:auto;min-height:40px}
+.descb{min-height:36px;padding:0 12px;margin-top:8px;font-size:14px;background:color-mix(in srgb,var(--pri) 10%,var(--surf));color:var(--pri)}
+.desc{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:15px}
+.empty{color:var(--mut);padding:8px 0}
+#plan{width:100%;margin:16px 0 0}
+#planOut{white-space:pre-wrap;margin:10px 0 0;border-left:4px solid var(--pri)}
+#search{margin:16px 0 12px}
+
+/* edycja */
+.edit label{display:block;margin-bottom:8px}
+.edit input,.edit textarea{margin-top:2px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.fixbox{border:1px solid color-mix(in srgb,var(--pri) 40%,var(--line));background:color-mix(in srgb,var(--pri) 5%,var(--surf));border-radius:12px;padding:10px;margin-bottom:12px}
+.fix{display:flex;gap:8px;margin:4px 0 8px;align-items:flex-start}
+.fix textarea{flex:1;min-height:52px}
+.fixbox .pri{width:100%}
+
+/* logowanie, ustawienia, toast */
+.login{padding:28px 16px}
+.login h1{font-size:28px;line-height:1.1;margin:0 0 6px}
+.login p{color:var(--mut);margin:0 0 18px}
+.login label{display:block;margin-bottom:10px}
+.modal{position:fixed;inset:0;background:rgba(15,20,30,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surf);width:100%;max-width:640px;border-radius:18px 18px 0 0;padding:18px 16px 24px;max-height:92vh;overflow:auto}
+.sheet h3{margin:0 0 12px;font-size:18px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row span{font-size:15px;color:var(--ink)}
+.row small{display:block;color:var(--mut);font-size:13px}
+.row input[type=time]{width:140px}
+.sw{width:48px;height:28px;accent-color:var(--pri)}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:6px 6px 6px 16px;display:flex;gap:10px;align-items:center;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(16,24,40,.2);z-index:30}
+#toast button{background:transparent;color:light-dark(#93b4ff,#1d4ed8)}
+#toast:not(.u) button{display:none}
+#toast:not(.u){padding:10px 16px}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="wrap">
+  <div class="hrow">
+   <div class="brand"><i></i>XaviNote</div>
+   <button id="sync" class="sync" hidden></button>
+   <button id="gear" class="icon" aria-label="Ustawienia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
+  </div>
+  <p id="today"></p>
+  <nav role="tablist" id="nav">
+   <button role="tab" data-v="dzis" aria-selected="true">Dziś</button>
+   <button role="tab" data-v="zadania" aria-selected="false">Zadania</button>
+   <button role="tab" data-v="notatki" aria-selected="false">Notatki</button>
+  </nav>
+ </div>
+</header>
+
+<section id="login" class="login wrap" hidden>
+ <h1>XaviNote</h1>
+ <p>Zaloguj się tym samym kontem co w XaviReport. Zadania i notatki będą takie same na telefonie i komputerze.</p>
+ <label>E-mail<input id="lE" type="email" autocomplete="username"></label>
+ <label>Hasło (min. 6 znaków)<input id="lP" type="password" autocomplete="current-password"></label>
+ <div class="acts"><button class="pri" id="lIn">Zaloguj</button><button id="lUp">Załóż konto</button></div>
+ <p class="status" id="lMsg" role="status"></p>
+</section>
+
+<div id="app">
+ <section id="rec">
+  <div class="card">
+   <div class="recrow">
+    <button id="mic" class="mic" aria-label="Nagrywaj" hidden></button>
+    <textarea id="txt" placeholder="Powiedz albo wpisz zadanie, np. „do piątku zamówić beton na strop klatki B”. Notatka: zacznij od słowa „notatka”."></textarea>
+   </div>
+   <div class="acts"><button id="save" class="pri">Zapisz zadanie</button><button id="clear">Wyczyść</button></div>
+   <p class="hint" id="hint">Dyktuj mikrofonem z klawiatury telefonu.</p>
+   <p class="status" id="status" role="status"></p>
+  </div>
+ </section>
+
+ <main>
+  <div class="wrap">
+   <div id="v-dzis">
+    <button id="plan" class="pri">Zapytaj AI: co dziś najważniejsze?</button>
+    <div id="planOut" class="card" hidden></div>
+    <div id="dzisList"></div>
+   </div>
+   <div id="v-zadania" hidden></div>
+   <div id="v-notatki" hidden>
+    <div class="card" style="margin-top:16px">
+     <div class="fix"><button id="nmic" class="mic sm" aria-label="Nagraj notatkę" hidden></button>
+      <textarea id="ntxt" rows="3" placeholder="Nowa notatka, np. uwagi z przejścia BHP: brak barierki na 3 piętrze, …"></textarea></div>
+     <div class="acts"><button id="nsave" class="pri">Zapisz notatkę</button><button id="nclear">Wyczyść</button></div>
+     <p class="status" id="nstatus" role="status"></p>
+    </div>
+    <input id="search" type="search" placeholder="Szukaj w notatkach">
+    <div id="notesList"></div>
+   </div>
+  </div>
+ </main>
+</div>
+
+<div id="modal" class="modal" hidden><div class="sheet" id="sheet"></div></div>
+<div id="toast" role="status" hidden><span id="toastMsg"></span><button id="undo">Cofnij</button></div>
+
+<script src="lib/capacitor.js"></script>
+<script src="lib/supabase.js"></script>
+<script>
+{
+/* ---------- podstawy ---------- */
+const Cap=window.Capacitor,NATIVE=!!(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform());
+const plug=n=>{if(!NATIVE)return null;try{return(Cap.Plugins&&Cap.Plugins[n])||(Cap.registerPlugin?Cap.registerPlugin(n):null)}catch(e){console.warn(e);return null}};
+const APP=plug('App'),SR=plug('SpeechRecognition'),LN=plug('LocalNotifications');
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseYmd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const DNI=['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'];
+const TODAY=()=>ymd(new Date());
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const MICSVG='<svg class="st" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><svg class="mi" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2Z"/></svg>';
+$('#mic').innerHTML=MICSVG;$('#nmic').innerHTML=MICSVG;
+const setToday=()=>{const n=new Date();$('#today').textContent=DNI[n.getDay()]+', '+n.toLocaleDateString('pl-PL',{day:'numeric',month:'long',year:'numeric'})};setToday();
+
+const Q=[
+ {n:'Pilne i ważne',s:'zrób dziś',c:'var(--r)'},
+ {n:'Ważne',s:'zaplanuj',c:'var(--b)'},
+ {n:'Pilne',s:'załatw szybko lub przekaż',c:'var(--a)'},
+ {n:'Reszta',s:'kiedy będzie czas',c:'var(--g)'}
+];
+const qOf=t=>t.urgent&&t.important?Q[0]:t.important?Q[1]:t.urgent?Q[2]:Q[3];
+
+let items=[],openId=null,editId=null,lastDel=null,view='dzis';
+const descOpen=new Set();
+
+/* ---------- pamięć w telefonie (IndexedDB) ---------- */
+const IDB=(()=>{let p;
+ const open=()=>p||(p=new Promise((ok,no)=>{const r=indexedDB.open('xavinote',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
+ const tx=async(mode,fn)=>{const d=await open();return new Promise((ok,no)=>{const t=d.transaction('kv',mode),q=fn(t.objectStore('kv'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)})};
+ return{get:k=>tx('readonly',s=>s.get(k)),put:(k,v)=>tx('readwrite',s=>s.put(v,k)),clear:()=>tx('readwrite',s=>s.clear())}})();
+const saveLocal=()=>IDB.put('items',clone(items)).catch(e=>{console.error(e);toast('Nie zapisano w pamięci telefonu')});
+
+/* ---------- chmura (Supabase, ten sam projekt co XaviReport) ---------- */
+const CFG=window.XN_CFG||{url:'https://qsxlmflmcvrnozgockxh.supabase.co',key:'sb_publishable_A2Iki8gsinyTPV0goyyK6w_oXpH-kLd'};
+const SB=window.supabase&&/^https?:/.test(CFG.url)?window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'xn-auth'}}):null;
+let USER=null,OUT={},CUR='',SEQ=Date.now(),kickT=null;
+const SY={busy:false,again:false,err:''};
+const putOut=()=>IDB.put('outbox',OUT);
+function enq(it,del){if(!SB)return;OUT[it.id]={n:++SEQ,row:{id:it.id,kind:it.type==='note'?'note':'task',data:del?{}:clone(it),deleted:!!del}};putOut();kick()}
+function kick(ms=800){clearTimeout(kickT);kickT=setTimeout(sync,ms)}
+function applyRow(row){
+ const i=items.findIndex(x=>x.id===row.id);
+ if(row.deleted){if(i<0)return false;items.splice(i,1);return true}
+ const o={...(row.data||{}),id:row.id};
+ if(i>=0&&JSON.stringify(items[i])===JSON.stringify(o))return false;
+ i<0?items.push(o):items[i]=o;return true;
+}
+async function sync(){
+ if(!SB||!USER)return;if(SY.busy){SY.again=true;return}
+ if(navigator.onLine===false){syncUI();return}
+ SY.busy=true;syncUI();
+ try{
+  const ent=Object.entries(OUT);
+  if(ent.length){const snap=ent.map(([k,o])=>[k,o.n]);
+   for(let i=0;i<ent.length;i+=200){const{error}=await SB.from('xn_items').upsert(ent.slice(i,i+200).map(([,o])=>o.row));if(error)throw error}
+   for(const[k,n]of snap)if(OUT[k]&&OUT[k].n===n)delete OUT[k];await putOut()}
+  let changed=false,from=CUR?new Date(Date.parse(CUR)-10000).toISOString():'';
+  for(;;){let q=SB.from('xn_items').select('id,kind,data,deleted,updated_at').order('updated_at',{ascending:true}).limit(500);if(from)q=q.gt('updated_at',from);
+   const{data,error}=await q;if(error)throw error;
+   for(const row of data){if(!OUT[row.id]&&applyRow(row))changed=true;if(row.updated_at>CUR)CUR=row.updated_at}
+   await IDB.put('cursor',CUR);if(data.length<500)break;from=data[data.length-1].updated_at}
+  if(changed){await saveLocal();render();NOTIF.soon()}
+  SY.err='';
+ }catch(e){console.warn(e);SY.err=e.message||String(e)}
+ SY.busy=false;syncUI();if(SY.again){SY.again=false;kick(300)}
+}
+function syncUI(){
+ const el=$('#sync');if(!SB){el.hidden=true;return}
+ const n=Object.keys(OUT).length;let t,c='';
+ if(!USER){t='Nie zalogowano';c='bad'}
+ else if(navigator.onLine===false){t=n?`Offline – ${n} czeka`:'Offline';c=n?'warn':''}
+ else if(SY.busy)t='Synchronizuję…';
+ else if(SY.err){t='Błąd – ponów';c='bad'}
+ else if(n){t=`${n} czeka`;c='warn'}
+ else t='✓ Zsynchronizowano';
+ el.hidden=false;el.textContent=t;el.className='sync '+c;el.title=SY.err||'';
+}
+$('#sync').onclick=()=>kick(0);
+
+async function put(it){const i=items.findIndex(x=>x.id===it.id);if(i<0)items.push(it);else items[i]=it;await saveLocal();enq(it);render();NOTIF.soon()}
+async function del(it){items=items.filter(x=>x.id!==it.id);await saveLocal();enq(it,true);render();NOTIF.soon()}
+
+/* ---------- logowanie ---------- */
+function showLogin(on){$('#login').hidden=!on;$('#app').hidden=on;$('#nav').hidden=on}
+async function doAuth(kind){
+ const e=$('#lE').value.trim(),p=$('#lP').value,m=$('#lMsg');
+ if(!e||p.length<6){m.textContent='Wpisz e-mail i hasło (co najmniej 6 znaków).';return}
+ m.textContent='Chwileczkę…';
+ try{const r=kind==='login'?await SB.auth.signInWithPassword({email:e,password:p}):await SB.auth.signUp({email:e,password:p});
+  if(r.error)throw r.error;
+  m.textContent=kind==='signup'&&!r.data.session?'Konto założone. Kliknij link w e-mailu od Supabase, potem wróć i zaloguj się.':'';
+ }catch(err){const s=err.message||'';m.textContent=/Invalid login/i.test(s)?'Zły e-mail lub hasło.':/not confirmed/i.test(s)?'Najpierw potwierdź e-mail – kliknij link w wiadomości od Supabase.':/fetch|network/i.test(s)?'Brak internetu.':'Błąd: '+s}
+}
+$('#lIn').onclick=()=>doAuth('login');$('#lUp').onclick=()=>doAuth('signup');
+$('#lP').addEventListener('keydown',e=>{if(e.key==='Enter')doAuth('login')});
+async function onLogin(){
+ try{localStorage.setItem('xn-uid',JSON.stringify({id:USER.id,email:USER.email}))}catch{}
+ const mk='migrated:'+USER.id;
+ if(!(await IDB.get(mk))){for(const it of items)enq(it);await IDB.put(mk,1)}
+ showLogin(false);render();kick(50);NOTIF.soon();
+}
+async function initAuth(){
+ if(!SB){showLogin(false);return}
+ try{const{data}=await SB.auth.getSession();USER=data.session?data.session.user:null}catch(e){console.warn(e)}
+ if(!USER&&navigator.onLine===false){try{USER=JSON.parse(localStorage.getItem('xn-uid')||'null')}catch{}}
+ SB.auth.onAuthStateChange((ev,s)=>{const u=s&&s.user;
+  if(u&&(!USER||USER.id!==u.id||!USER.aud)){const first=!USER||USER.id!==u.id;USER=u;if(first)onLogin();else kick(50)}
+  else if(!u&&ev==='SIGNED_OUT'){USER=null;showLogin(true);syncUI()}});
+ if(USER)onLogin();else showLogin(true);
+ syncUI();
+ window.addEventListener('online',()=>{syncUI();kick(100)});window.addEventListener('offline',syncUI);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){setToday();render();kick(100);NOTIF.soon()}});
+ setInterval(()=>{if(!document.hidden)sync()},30000);
+}
+async function logout(){
+ closeModal();
+ try{await SB.auth.signOut()}catch{}
+ try{localStorage.removeItem('xn-uid')}catch{}
+ await IDB.clear();if(LN)try{const p=await LN.getPending();if(p.notifications.length)await LN.cancel({notifications:p.notifications.map(x=>({id:x.id}))})}catch{}
+ location.reload();
+}
+
+/* ---------- AI (funkcja w Supabase z kluczem Claude) ---------- */
+async function ai(mode,payload){
+ if(!SB||!USER)throw{code:'offline',message:'Zaloguj się, żeby używać AI.'};
+ if(navigator.onLine===false)throw{code:'offline',message:'Brak internetu.'};
+ const n=new Date();
+ const{data,error}=await SB.functions.invoke('xavinote-ai',{body:{mode,today:ymd(n),weekday:DNI[n.getDay()],...payload}});
+ if(error){let b=null;try{b=await error.context.json()}catch{}throw{code:b&&b.error||'error',message:b&&b.message||error.message}}
+ if(!data||data.result==null)throw{code:'empty'};
+ return data.result;
+}
+const ERRMSG=err=>{const c=err&&err.code;
+ return c==='no_key'?'AI nie jest jeszcze skonfigurowane (brak klucza w Supabase).'
+ :c==='rate_limited'?'Za dużo zapytań do AI — spróbuj za chwilę.'
+ :c==='offline'?(err.message||'Brak internetu.')
+ :'Nie udało się połączyć z AI.'};
+const blank=txt=>({id:uid(),details:'',points:[],urgent:false,important:false,due:null,time:null,project:null,person:null,done:false,createdAt:Date.now(),raw:txt});
+const okDate=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')?s:null,okTime=s=>/^\d\d:\d\d$/.test(s||'')?s:null;
+
+async function saveTasks(txt){
+ let list;
+ try{const r=await ai('tasks',{text:txt});list=(r&&r.items)||[];if(!list.length)throw{code:'empty'}}
+ catch(err){await put({...blank(txt),type:'task',title:txt.slice(0,120),details:txt.length>120?txt:'',needsAi:true});return{n:1,err}}
+ for(const x of list)await put({...blank(txt),type:'task',title:String(x.title||txt.slice(0,80)),details:x.details||'',urgent:!!x.urgent,important:!!x.important,due:okDate(x.due),time:okTime(x.time),project:x.project||null,person:x.person||null});
+ return{n:list.length};
+}
+async function saveNote(txt){
+ try{const x=await ai('note',{text:txt});if(!x||!x.title)throw{code:'empty'};
+  await put({...blank(txt),type:'note',title:String(x.title),points:Array.isArray(x.points)?x.points.map(String):[],details:x.details||'',project:x.project||null});return{}}
+ catch(err){const body=txt.replace(/^\s*notatk\w*[:,.\s-]*/i,'');
+  await put({...blank(txt),type:'note',title:body.slice(0,60)||'Notatka',points:body.split(/[.\n;]+/).map(s=>s.trim()).filter(Boolean)});return{err}}
+}
+const isNote=txt=>/^\s*notatk/i.test(txt);
+
+/* ---------- mowa → tekst ---------- */
+const SPEECH=(()=>{
+ let want=false,target=null,btn=null,base='',partial='',state='idle',webRec=null,avail=false;
+ const W=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const draw=()=>{document.querySelectorAll('.mic').forEach(b=>b.classList.remove('on','wait'));if(btn&&btn.isConnected){btn.classList.toggle('on',state==='on');btn.classList.toggle('wait',state==='wait');btn.setAttribute('aria-label',state==='on'?'Zatrzymaj nagrywanie':'Nagrywaj')}};
+ const out=()=>{const t=target&&target.isConnected?target:null;if(t)t.value=[base,partial].filter(Boolean).join(' ')};
+ const commit=()=>{if(partial){base=[base,partial].filter(Boolean).join(' ');partial=''}out()};
+ const setState=s=>{state=s;draw();if(s==='on')status('Słucham…');else if($('#status').textContent==='Słucham…')status('')};
+ async function nativeStart(){
+  try{await SR.start({language:'pl-PL',partialResults:true,popup:false,maxResults:1})}
+  catch(e){console.warn(e);if(want){want=false;setState('idle');toast('Rozpoznawanie mowy nie działa: '+(e.message||e))}}
+ }
+ async function init(){
+  if(SR){try{avail=(await SR.available()).available}catch{avail=false}
+   if(avail){
+    SR.addListener('partialResults',d=>{partial=(d.matches&&d.matches[0])||'';out()});
+    SR.addListener('listeningState',d=>{
+     if(d.status==='started'){setState('on');return}
+     commit();
+     if(want)setTimeout(()=>{if(want)nativeStart()},120);else setState('idle');
+    });
+   }
+  }else if(W){avail=true}
+  return avail;
+ }
+ async function start(ta,b){
+  if(state!=='idle'){return stop()}
+  target=ta;btn=b;base=ta.value.trim();partial='';want=true;setState('wait');
+  if(SR){
+   try{let p=await SR.checkPermissions();if(p.speechRecognition!=='granted')p=await SR.requestPermissions();
+    if(p.speechRecognition!=='granted'){want=false;setState('idle');toast('Brak zgody na mikrofon — włącz ją w ustawieniach Androida dla XaviNote.');return}}catch(e){console.warn(e)}
+   await nativeStart();return;
+  }
+  webRec=new W();webRec.lang='pl-PL';webRec.continuous=true;webRec.interimResults=true;
+  webRec.onstart=()=>setState('on');
+  webRec.onresult=e=>{let fin='',tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else tmp+=r[0].transcript}
+   if(fin){base=[base,fin.trim()].filter(Boolean).join(' ')}partial=tmp.trim();out()};
+  webRec.onerror=e=>{if(e.error==='not-allowed'){want=false;toast('Przeglądarka nie ma dostępu do mikrofonu.')}else if(e.error!=='no-speech'&&e.error!=='aborted')console.warn(e.error)};
+  webRec.onend=()=>{commit();if(want){try{webRec.start()}catch{want=false;setState('idle')}}else setState('idle')};
+  try{webRec.start()}catch(e){want=false;setState('idle')}
+ }
+ async function stop(){
+  want=false;
+  if(SR){try{await SR.stop()}catch{}}
+  else if(webRec){try{webRec.stop()}catch{}}
+  commit();setState('idle');
+  await new Promise(r=>setTimeout(r,250));commit();
+ }
+ return{init,start,stop,get active(){return state!=='idle'},get avail(){return avail}};
+})();
+
+/* ---------- powiadomienia ---------- */
+const SET=(()=>{const d={remind:true,morning:true,mtime:'07:00'};try{return{...d,...JSON.parse(localStorage.getItem('xn-set')||'{}')}}catch{return d}})();
+const saveSet=()=>{try{localStorage.setItem('xn-set',JSON.stringify(SET))}catch{}};
+const NOTIF=(()=>{
+ let t=null,perm=null;
+ const hid=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)%2000000000+1};
+ async function ensurePerm(ask){
+  if(!LN)return false;
+  try{let p=await LN.checkPermissions();if(p.display!=='granted'&&ask)p=await LN.requestPermissions();perm=p.display==='granted';return perm}catch(e){console.warn(e);return false}
+ }
+ function dayList(d){
+  const open=items.filter(x=>x.type!=='note'&&!x.done);
+  const late=open.filter(x=>x.due&&x.due<d),due=open.filter(x=>x.due===d),top=open.filter(x=>!x.due&&x.urgent&&x.important);
+  return{late,due,top};
+ }
+ async function reschedule(){
+  if(!LN||!(await ensurePerm(false)))return;
+  const want=[],now=new Date(),lim=new Date(now.getTime()+30*864e5);
+  if(SET.morning){
+   const[h,m]=SET.mtime.split(':').map(Number);
+   for(let i=0;i<7;i++){const at=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,h,m);if(at<=now)continue;
+    const d=ymd(at),{late,due,top}=dayList(d),all=[...late,...due,...top];
+    const sorted=[...due,...late,...top].sort((a,b)=>Q.indexOf(qOf(a))-Q.indexOf(qOf(b)));
+    const head=[due.length?`${due.length} na dziś`:'',late.length?`${late.length} po terminie`:'',top.length?`${top.length} pilne i ważne`:''].filter(Boolean).join(', ');
+    want.push({id:hid('m'+d),title:all.length?'Dziś najważniejsze: '+head:'Dzień dobry',body:all.length?sorted.slice(0,4).map(x=>'• '+x.title).join('\n'):'Na dziś nic pilnego. Nagraj, co trzeba zrobić.',at});}
+  }
+  if(SET.remind){
+   for(const x of items){if(x.type==='note'||x.done||!x.due)continue;
+    let at,body;
+    if(x.time){const[h,m]=x.time.split(':').map(Number);at=new Date(parseYmd(x.due).setHours(h,m)-3600e3);body='Za godzinę ('+x.time+')'+(x.project?' · '+x.project:'')}
+    else{at=new Date(parseYmd(x.due).setHours(9,0));body='Termin dziś'+(x.project?' · '+x.project:'')}
+    if(at>now&&at<lim)want.push({id:hid('t'+x.id+x.due+(x.time||'')),title:x.title,body,at});}
+  }
+  want.sort((a,b)=>a.at-b.at);const list=want.slice(0,60);
+  try{
+   const p=await LN.getPending();
+   if(p.notifications.length)await LN.cancel({notifications:p.notifications.map(n=>({id:n.id}))});
+   if(list.length)await LN.schedule({notifications:list.map(n=>({id:n.id,title:n.title,body:n.body,largeBody:n.body,schedule:{at:n.at,allowWhileIdle:true},smallIcon:'ic_stat_xavinote',iconColor:'#1D4ED8'}))});
+  }catch(e){console.warn('notif',e)}
+ }
+ return{ensurePerm,reschedule,soon(){clearTimeout(t);t=setTimeout(reschedule,1500)}};
+})();
+
+/* ---------- widok ---------- */
+let tt;
+function toast(m,undo){$('#toastMsg').textContent=m;$('#toast').classList.toggle('u',!!undo);$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('#toast').hidden=true,undo?6000:3500)}
+$('#undo').onclick=async()=>{if(lastDel){await put(lastDel);lastDel=null}$('#toast').hidden=true};
+const status=t=>{$('#status').textContent=t||''};
+
+function dueLabel(t){
+ if(!t.due)return'';
+ const d=parseYmd(t.due),diff=Math.round((d-parseYmd(TODAY()))/864e5);
+ let s=diff===0?'dziś':diff===1?'jutro':diff===-1?'wczoraj':diff<0?Math.abs(diff)+' dni temu':diff<7?DNI[d.getDay()]:d.toLocaleDateString('pl-PL',{day:'numeric',month:'short'});
+ if(t.time)s+=' '+t.time;
+ const late=diff<0&&!t.done;
+ return '<span class="'+(late?'late':'')+'">'+(late?'po terminie · ':'do ')+esc(s)+'</span>';
+}
+function editHtml(it){
+ const note=it.type==='note';
+ return '<form class="edit" data-id="'+esc(it.id)+'">'+
+ '<div class="fixbox"><label for="fix-'+esc(it.id)+'">Popraw głosem lub wpisz, co zmienić</label><div class="fix">'+
+ (SPEECH.avail?'<button type="button" class="mic sm" data-a="fixmic" aria-label="Nagraj poprawkę">'+MICSVG+'</button>':'')+
+ '<textarea id="fix-'+esc(it.id)+'" name="fix" rows="2" placeholder="np. przesuń na poniedziałek, to jest pilne, dopisz że dzwonić do Marka"></textarea></div>'+
+ '<button type="button" class="pri" data-a="fixgo">Popraw z AI</button></div>'+
+ '<label>Tytuł<input name="title" value="'+esc(it.title)+'" required></label>'+
+ (note?'<label>Punkty (każdy w nowej linii)<textarea name="points" rows="6">'+esc((it.points||[]).join('\n'))+'</textarea></label>':'')+
+ '<label>Opis<textarea name="details" rows="3">'+esc(it.details||'')+'</textarea></label>'+
+ '<div class="two"><label>Budowa<input name="project" value="'+esc(it.project||'')+'"></label>'+
+ (note?'':'<label>Osoba<input name="person" value="'+esc(it.person||'')+'"></label>')+'</div>'+
+ (note?'':'<div class="two"><label>Termin<input type="date" name="due" value="'+esc(it.due||'')+'"></label><label>Godzina<input type="time" name="time" value="'+esc(it.time||'')+'"></label></div>')+
+ '<div class="tools"><button type="submit" class="pri">Zapisz zmiany</button><button type="button" data-a="cancel">Anuluj</button></div></form>';
+}
+function taskHtml(t){
+ const q=qOf(t);
+ if(editId===t.id)return '<div class="item open" style="--c:'+q.c+'" data-id="'+esc(t.id)+'">'+editHtml(t)+'</div>';
+ return '<div class="item'+(t.done?' done':'')+(openId===t.id?' open':'')+'" style="--c:'+q.c+'" data-id="'+esc(t.id)+'">'+
+ '<div class="top"><button class="chk" data-a="done" aria-label="Zrobione"></button><div style="flex:1"><button class="ttl" data-a="open">'+esc(t.title)+'</button>'+
+ '<div class="meta">'+dueLabel(t)+(t.project?'<span>'+esc(t.project)+'</span>':'')+(t.person?'<span>'+esc(t.person)+'</span>':'')+(t.details&&openId!==t.id?'<span class="hasd">opis ▾</span>':'')+(t.needsAi?'<span class="hasd">bez klasyfikacji</span>':'')+'</div></div></div>'+
+ '<div class="more">'+(t.details?'<p>'+esc(t.details)+'</p>':'')+
+ '<div class="tools"><button data-a="urg" aria-pressed="'+!!t.urgent+'">Pilne</button><button data-a="imp" aria-pressed="'+!!t.important+'">Ważne</button>'+
+ '<input type="date" data-a="due" value="'+esc(t.due||'')+'" aria-label="Termin"><button data-a="edit">Edytuj</button><button data-a="del">Usuń</button></div></div></div>';
+}
+function noteHtml(n){
+ if(editId===n.id)return '<div class="item open" style="--c:var(--ink)" data-id="'+esc(n.id)+'">'+editHtml(n)+'</div>';
+ const dOpen=descOpen.has(n.id),np=(n.points||[]).length;
+ return '<div class="item'+(openId===n.id?' open':'')+'" style="--c:var(--ink)" data-id="'+esc(n.id)+'">'+
+ '<div class="top"><div style="flex:1"><button class="ttl" data-a="open">'+esc(n.title)+'</button>'+
+ '<div class="meta"><span>'+esc(new Date(n.createdAt).toLocaleDateString('pl-PL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+'</span>'+(n.project?'<span>'+esc(n.project)+'</span>':'')+(openId!==n.id&&np?'<span class="hasd">'+np+' pkt ▾</span>':'')+'</div></div></div>'+
+ '<div class="more">'+(np?'<ul class="pts">'+n.points.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul>':'')+'</div>'+
+ (n.details?'<button class="descb" data-a="desc" aria-expanded="'+dOpen+'">Opis '+(dOpen?'▴':'▾')+'</button>'+(dOpen?'<p class="desc">'+esc(n.details)+'</p>':''):'')+
+ '<div class="more"><div class="tools"><button data-a="copy">Kopiuj</button><button data-a="share">Udostępnij</button><button data-a="edit">Edytuj</button><button data-a="del">Usuń</button></div></div></div>';
+}
+const score=t=>{const T=TODAY();return[t.due&&t.due<=T?0:t.due?1:2,Q.indexOf(qOf(t)),t.due||'9999',t.time||'99']};
+const cmp=(a,b)=>{const x=score(a),y=score(b);for(let i=0;i<x.length;i++){if(x[i]<y[i])return-1;if(x[i]>y[i])return 1}return 0};
+
+function render(){
+ const tasks=items.filter(i=>i.type!=='note'),notes=items.filter(i=>i.type==='note').sort((a,b)=>b.createdAt-a.createdAt);
+ const open=tasks.filter(t=>!t.done);
+ const s=new Date();s.setDate(s.getDate()+2);const SOON=ymd(s);
+ const dzis=open.filter(t=>(t.due&&t.due<=SOON)||qOf(t)===Q[0]).sort(cmp);
+ $('#dzisList').innerHTML=dzis.length?'<h2>Na dziś i na już <small>'+dzis.length+'</small></h2>'+dzis.map(taskHtml).join(''):'<p class="empty">Na dziś nic pilnego. Nagraj zadanie powyżej.</p>';
+ $('#v-zadania').innerHTML=Q.map(q=>{const l=open.filter(t=>qOf(t)===q).sort(cmp);return '<h2><span class="dot" style="background:'+q.c+'"></span>'+q.n+' <small>'+q.s+' · '+l.length+'</small></h2>'+(l.length?l.map(taskHtml).join(''):'<p class="empty">Brak.</p>')}).join('')+
+  (tasks.some(t=>t.done)?'<h2>Zrobione</h2>'+tasks.filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,30).map(taskHtml).join(''):'');
+ const f=$('#search').value.trim().toLowerCase();
+ const nl=notes.filter(n=>!f||JSON.stringify([n.title,n.points,n.details,n.project]).toLowerCase().includes(f));
+ $('#notesList').innerHTML=nl.length?nl.map(noteHtml).join(''):'<p class="empty">'+(f?'Nic nie znaleziono.':'Brak notatek. Nagraj ją powyżej.')+'</p>';
+}
+function setView(v){view=v;document.querySelectorAll('#nav button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));['dzis','zadania','notatki'].forEach(k=>$('#v-'+k).hidden=k!==v);$('#rec').hidden=v==='notatki'}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+$('#search').oninput=render;
+
+/* ---------- akcje na kartach ---------- */
+const noteText=it=>it.title+'\n'+(it.points||[]).map(p=>'• '+p).join('\n')+(it.details?'\n\n'+it.details:'');
+document.addEventListener('click',async e=>{
+ let b=e.target.closest('[data-a]');
+ if(!b){const card=e.target.closest('.item');if(!card||e.target.closest('form,input,textarea,.tools,a')||!card.querySelector('.ttl[data-a=open]'))return;b=card.querySelector('.ttl[data-a=open]')}
+ if(b.tagName==='INPUT')return;
+ const el=b.closest('.item');if(!el)return;const it=items.find(x=>x.id===el.dataset.id);if(!it)return;
+ const a=b.dataset.a;
+ if(a==='open'){openId=openId===it.id?null:it.id;render();return}
+ if(a==='desc'){descOpen.has(it.id)?descOpen.delete(it.id):descOpen.add(it.id);render();return}
+ if(a==='edit'){editId=it.id;render();return}
+ if(a==='cancel'){editId=null;render();return}
+ if(a==='fixmic'){SPEECH.start(el.querySelector('textarea[name=fix]'),b);return}
+ if(a==='fixgo'){
+  if(SPEECH.active)await SPEECH.stop();
+  const fix=el.querySelector('textarea[name=fix]').value.trim();if(!fix){toast('Powiedz albo wpisz poprawkę');return}
+  b.disabled=true;b.textContent='AI poprawia…';
+  try{
+   const cur={type:it.type,title:it.title,details:it.details,points:it.points,urgent:it.urgent,important:it.important,due:it.due,time:it.time,project:it.project,person:it.person};
+   const r=await ai('fix',{text:fix,item:cur});if(!r||typeof r!=='object')throw{code:'empty'};
+   const upd={...it,title:String(r.title||it.title),details:r.details!=null?String(r.details):it.details,points:Array.isArray(r.points)?r.points.map(String):it.points,
+    urgent:r.urgent!=null?!!r.urgent:it.urgent,important:r.important!=null?!!r.important:it.important,
+    due:r.due===null?null:okDate(r.due)||it.due,time:r.time===null?null:okTime(r.time)||it.time,
+    project:r.project!==undefined?r.project||null:it.project,person:r.person!==undefined?r.person||null:it.person,needsAi:false};
+   editId=null;openId=it.id;await put(upd);toast('Poprawiono');
+  }catch(err){b.disabled=false;b.textContent='Popraw z AI';toast(ERRMSG(err))}
+  return;
+ }
+ if(a==='done')await put({...it,done:!it.done,doneAt:Date.now()});
+ if(a==='urg')await put({...it,urgent:!it.urgent,needsAi:false});
+ if(a==='imp')await put({...it,important:!it.important,needsAi:false});
+ if(a==='copy'){try{await navigator.clipboard.writeText(noteText(it));toast('Skopiowano')}catch{toast('Nie udało się skopiować')}}
+ if(a==='share'){const SH=plug('Share');try{if(SH)await SH.share({title:it.title,text:noteText(it)});else if(navigator.share)await navigator.share({title:it.title,text:noteText(it)});else{await navigator.clipboard.writeText(noteText(it));toast('Skopiowano — wklej, gdzie chcesz')}}catch{}}
+ if(a==='del'){lastDel=it;await del(it);toast('Usunięto: '+it.title,true)}
+});
+document.addEventListener('submit',async e=>{
+ const f=e.target.closest('form.edit');if(!f)return;e.preventDefault();
+ const it=items.find(x=>x.id===f.dataset.id);if(!it)return;
+ const v=n=>f.elements[n]?f.elements[n].value.trim():'';
+ const upd={...it,title:v('title')||it.title,details:v('details'),project:v('project')||null,needsAi:false};
+ if(it.type==='note')upd.points=v('points').split('\n').map(s=>s.replace(/^[•\-*]\s*/,'').trim()).filter(Boolean);
+ else{upd.person=v('person')||null;upd.due=v('due')||null;upd.time=v('time')||null}
+ editId=null;await put(upd);toast('Zapisano zmiany');
+});
+document.addEventListener('change',e=>{
+ const i=e.target;if(i.dataset.a!=='due')return;const it=items.find(x=>x.id===i.closest('.item').dataset.id);if(it)put({...it,due:i.value||null});
+});
+
+/* ---------- zapisywanie nagrań ---------- */
+$('#mic').onclick=()=>SPEECH.start($('#txt'),$('#mic'));
+$('#nmic').onclick=()=>SPEECH.start($('#ntxt'),$('#nmic'));
+$('#clear').onclick=()=>{$('#txt').value='';status('')};
+$('#nclear').onclick=()=>{$('#ntxt').value='';$('#nstatus').textContent=''};
+$('#save').onclick=async()=>{
+ if(SPEECH.active)await SPEECH.stop();
+ const txt=$('#txt').value.trim();if(!txt){status('Najpierw powiedz albo wpisz, co zapisać.');return}
+ $('#save').disabled=true;status('AI porządkuje…');
+ try{
+  if(isNote(txt)){const r=await saveNote(txt);status(r.err?'Notatka zapisana bez porządkowania przez AI.':'Zapisano notatkę — jest w zakładce Notatki.')}
+  else{const r=await saveTasks(txt);status(r.err?(r.err.code==='no_key'?'AI nie jest jeszcze skonfigurowane (brak klucza w Supabase).':ERRMSG(r.err))+' Zadanie zapisane bez klasyfikacji — ustaw ręcznie.':'Zapisano: '+r.n+' zad. Stuknij, żeby poprawić.')}
+  $('#txt').value='';
+ }finally{$('#save').disabled=false}
+};
+$('#nsave').onclick=async()=>{
+ if(SPEECH.active)await SPEECH.stop();
+ const st=$('#nstatus'),txt=$('#ntxt').value.trim();if(!txt){st.textContent='Najpierw powiedz albo wpisz notatkę.';return}
+ $('#nsave').disabled=true;st.textContent='AI porządkuje notatkę…';
+ try{const r=await saveNote(txt);$('#ntxt').value='';st.textContent=r.err?'Notatka zapisana bez porządkowania przez AI.':'Zapisano notatkę.'}
+ finally{$('#nsave').disabled=false}
+};
+$('#plan').onclick=async()=>{
+ const out=$('#planOut');out.hidden=false;
+ const open=items.filter(t=>t.type!=='note'&&!t.done).map(t=>({tytul:t.title,termin:t.due,godz:t.time,pilne:t.urgent,wazne:t.important,budowa:t.project,osoba:t.person,szczegoly:t.details}));
+ if(!open.length){out.textContent='Nie masz otwartych zadań.';return}
+ out.textContent='AI myśli…';$('#plan').disabled=true;
+ try{const r=await ai('plan',{items:open});out.textContent=String(r.text||'')}
+ catch(err){out.textContent=err&&err.code==='no_key'?'AI nie jest jeszcze skonfigurowane (brak klucza w Supabase).':ERRMSG(err)}
+ finally{$('#plan').disabled=false}
+};
+
+/* ---------- ustawienia ---------- */
+function closeModal(){$('#modal').hidden=true;$('#sheet').innerHTML=''}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+$('#gear').onclick=async()=>{
+ const n=Object.keys(OUT).length;
+ $('#sheet').innerHTML='<h3>Ustawienia</h3>'+
+ (LN?'<div class="row"><div><span>Przypomnienia o terminach</span><small>Godzinę przed (gdy jest godzina) albo o 9:00 w dniu terminu</small></div><input type="checkbox" class="sw" id="sRem"'+(SET.remind?' checked':'')+'></div>'+
+ '<div class="row"><div><span>Poranne podsumowanie</span><small>Co dziś najważniejsze</small></div><input type="checkbox" class="sw" id="sMor"'+(SET.morning?' checked':'')+'></div>'+
+ '<div class="row"><div><span>Godzina podsumowania</span></div><input type="time" id="sTime" value="'+esc(SET.mtime)+'"></div>'+
+ '<p class="hint" id="sPerm"></p>'
+ :'<p class="hint">Przypomnienia i poranne podsumowanie działają w aplikacji na Androidzie.</p>')+
+ (SB?'<div class="row"><div><span>Konto</span><small>'+esc(USER?USER.email:'nie zalogowano')+'</small></div>'+(USER?'<button id="sOut">Wyloguj</button>':'')+'</div>':'')+
+ '<div class="row"><div><span>Synchronizacja</span><small>'+esc($('#sync').textContent||'')+(SY.err?' · '+esc(SY.err):'')+'</small></div><button id="sSync">Teraz</button></div>'+
+ '<div class="acts" style="margin-top:16px"><button class="pri" id="sClose">Gotowe</button></div>';
+ $('#modal').hidden=false;
+ $('#sClose').onclick=closeModal;$('#sSync').onclick=()=>{kick(0);closeModal()};
+ if($('#sOut'))$('#sOut').onclick=async()=>{
+  if(n){$('#sOut').textContent=n+' zmian nie wysłano — wyloguj mimo to';if(!$('#sOut').dataset.c){$('#sOut').dataset.c=1;return}}
+  await logout()};
+ if(LN){
+  const upd=async()=>{SET.remind=$('#sRem').checked;SET.morning=$('#sMor').checked;SET.mtime=$('#sTime').value||'07:00';saveSet();
+   if(SET.remind||SET.morning){const ok=await NOTIF.ensurePerm(true);$('#sPerm').textContent=ok?'Powiadomienia włączone.':'Android nie pozwolił na powiadomienia — włącz je w ustawieniach telefonu dla XaviNote.'}
+   NOTIF.reschedule()};
+  ['sRem','sMor','sTime'].forEach(i=>$('#'+i).onchange=upd);
+ }
+};
+
+/* ---------- przycisk Wstecz ---------- */
+if(APP)APP.addListener('backButton',()=>{
+ if(!$('#modal').hidden)closeModal();
+ else if(SPEECH.active)SPEECH.stop();
+ else if(editId){editId=null;render()}
+ else if(openId){openId=null;render()}
+ else if(view!=='dzis')setView('dzis');
+ else APP.minimizeApp();
+});
+
+/* ---------- start ---------- */
+(async()=>{
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
+ try{items=(await IDB.get('items'))||[];OUT=(await IDB.get('outbox'))||{};CUR=(await IDB.get('cursor'))||''}catch(e){console.error(e);toast('Nie mogę otworzyć danych w telefonie')}
+ render();
+ if(await SPEECH.init()){$('#mic').hidden=false;$('#nmic').hidden=false;$('#hint').textContent='Stuknij mikrofon i mów — podczas nagrywania jest czerwony. Stuknij ponownie, żeby zakończyć.'}
+ await initAuth();
+ if(LN&&(SET.remind||SET.morning)){await NOTIF.ensurePerm(true);NOTIF.soon()}
+})();
+}
+</script>
+</body>
+</html>

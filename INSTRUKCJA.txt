@@ -1,0 +1,36 @@
+XAVINOTE – zadania i notatki głosem (Android + komputer)
+=======================================================
+
+Jak działa
+- Nagrywasz albo wpisujesz zadanie. AI (Claude) ustawia termin, pilność i ważność.
+- Notatka powstaje tylko, gdy zaczniesz od słowa „notatka” albo nagrasz ją w zakładce Notatki.
+- Dane są w telefonie (działa bez internetu) i synchronizują się z Supabase (projekt xavireport,
+  tabela xn_items). Logujesz się tym samym kontem co w XaviReport.
+- Na Androidzie: przypomnienia o terminach i poranne podsumowanie (Ustawienia → koło zębate).
+
+JEDNORAZOWA KONFIGURACJA
+1. Klucz AI
+   a) Wejdź na https://console.anthropic.com → Settings → API Keys → Create Key. Skopiuj klucz.
+      (Doładuj konto np. 5 USD w Billing – przy normalnym użyciu starcza na długo.)
+   b) Wejdź na https://supabase.com/dashboard → projekt „xavireport” → Edge Functions → Secrets.
+   c) Dodaj sekret: nazwa ANTHROPIC_API_KEY, wartość = skopiowany klucz. Zapisz.
+   Klucz nie trafia do aplikacji ani do repozytorium. Limit: 300 zapytań do AI na dobę na konto.
+
+2. GitHub Pages (wersja na komputer)
+   Repozytorium → Settings → Pages → Source: „GitHub Actions”.
+   Adres strony: https://serussio.github.io/XaviNote/
+
+INSTALACJA NA TELEFONIE
+- Na telefonie otwórz repozytorium → Releases → najnowsza wersja → XaviNote.apk.
+- Otwórz pobrany plik i zezwól na instalację. Przy Play Protect: „Więcej szczegółów” → „Zainstaluj mimo to”.
+- Kolejne wersje instalujesz tak samo – nadpisują poprzednią, dane zostają.
+- Przy pierwszym nagraniu zezwól na mikrofon, przy pierwszym uruchomieniu – na powiadomienia.
+
+PLIKI
+- www/index.html            cała aplikacja (HTML+CSS+JS, bez frameworka)
+- www/lib                   capacitor.js (z @capacitor/core 9.0.0), supabase.js
+- www/fonts                 czcionka Inter (lokalnie, działa offline)
+- android-res               ikony, ikona powiadomień, ekran startowy
+- supabase/functions        funkcja xavinote-ai (już wdrożona w Supabase)
+- .github/workflows         budowanie APK i strony
+- debug.keystore            stały klucz podpisu (aktualizacje bez odinstalowania)

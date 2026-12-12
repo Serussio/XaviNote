@@ -1,0 +1,14 @@
+{
+  "appId": "pl.xavinote.app",
+  "appName": "XaviNote",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_xavinote",
+      "iconColor": "#1D4ED8"
+    }
+  }
+}
